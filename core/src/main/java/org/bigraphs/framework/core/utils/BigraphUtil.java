@@ -407,4 +407,33 @@ public class BigraphUtil {
                 bigraph.getNodes().size() == 0 &&
                 bigraph.getRoots().size() != 0;
     }
+
+    /**
+     * Optional preprocessing for <em>pattern</em> bigraphs before matching: connects each idle port
+     * to a fresh outer name ({@code _vp0}, {@code _vp1}, …) so those ports act as wildcards when
+     * matching against a host (default matcher semantics tie idle pattern ports only to idle host ports).
+     *
+     * @param bigraph pattern bigraph, mutated in place
+     */
+    public static void connectIdlePortsToFreshOuterNames(final PureBigraphMutable bigraph) {
+        connectIdlePortsToFreshOuterNames(bigraph, "_vp");
+    }
+
+    /**
+     * Same as {@link #connectIdlePortsToFreshOuterNames(PureBigraphMutable)} but uses {@code namePrefix}
+     * for generated outer names.
+     */
+    public static void connectIdlePortsToFreshOuterNames(final PureBigraphMutable bigraph,
+            final String namePrefix) {
+        int counter = 0;
+        for (final BigraphEntity.NodeEntity<DynamicControl> node : bigraph.getNodes()) {
+            for (final BigraphEntity.Port port : (List<BigraphEntity.Port>) bigraph.getPorts(node)) {
+                final BigraphEntity.Link link = bigraph.getLinkOfPoint(port);
+                if (link == null) {
+                    final BigraphEntity.OuterName wildcard = bigraph.addOuterName(namePrefix + counter++);
+                    bigraph.connectPortToLink(port, wildcard);
+                }
+            }
+        }
+    }
 }
